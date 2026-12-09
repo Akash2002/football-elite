@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Football Elite — download for Mac and Windows</title>
-<meta name="description" content="Football Elite is a desktop app for fantasy football analysis: expected points, fixture ratings and match data for the Premier League. Download for macOS and Windows.">
+<meta name="description" content="Football Elite is fantasy football analysis for the Premier League: expected points, fixture ratings and match data. Download for macOS and Windows, or use it in your browser.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0a0a">
 <meta property="og:title" content="Football Elite">
-<meta property="og:description" content="Expected points, fixture ratings and match data for the Premier League. Desktop app for Mac and Windows.">
+<meta property="og:description" content="Expected points, fixture ratings and match data for the Premier League. For Mac, Windows and the browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://akash2002.github.io/football-elite/">
 <meta property="og:image" content="https://akash2002.github.io/football-elite/assets/og.jpg">
@@ -125,6 +125,10 @@ h1 span + span { color: var(--accent); animation-delay: 240ms; }
 .button:hover { background: var(--accent-hover); transform: translateY(-2px); }
 .button:active { transform: translateY(0); }
 .button svg { width: 20px; height: 20px; flex: none; }
+.pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.button.ghost { background: var(--ground); color: var(--chalk); border: 1px solid var(--rule-strong); }
+.button[hidden] { display: none; }
+.button.ghost:hover { background: #130d0a; border-color: var(--accent-edge); }
 .meta { font-family: var(--num); font-size: 11.5px; color: var(--dim); letter-spacing: -0.02em; }
 .meta a { text-underline-offset: 3px; text-decoration-color: var(--rule-strong); }
 .meta a:hover { color: var(--chalk); text-decoration-color: var(--accent); }
@@ -192,6 +196,18 @@ h2 { font-size: clamp(40px, 7vw, 84px); font-weight: 800; font-stretch: 118%; le
 .plat.yours .bigbtn .yours { display: block; }
 .alt { justify-self: center; font-family: var(--num); font-size: 12px; letter-spacing: -0.02em; color: var(--dim); text-underline-offset: 4px; text-decoration-color: var(--rule-strong); padding: 4px 2px; }
 .alt:hover { color: var(--chalk); text-decoration-color: var(--accent); }
+.webrow {
+  position: relative; display: grid; gap: 4px; text-align: left; text-decoration: none;
+  width: min(100%, 780px); margin: 20px auto 0; padding: 18px 64px 18px 24px;
+  border: 1px solid var(--rule-strong); border-radius: 14px; background: var(--ground);
+  transition: transform 200ms var(--ease), border-color 160ms ease, background-color 160ms ease;
+}
+.js .webrow[data-reveal].in:hover, .webrow:hover { transform: translateY(-3px); border-color: var(--accent-edge); background: #130d0a; }
+.webrow span { font-size: 17px; font-weight: 650; }
+.webrow b { font-family: var(--num); font-size: 11px; font-weight: 500; letter-spacing: 0; color: var(--accent); border: 1px solid var(--accent-edge); border-radius: 5px; padding: 2px 7px; margin-right: 10px; vertical-align: 2px; white-space: nowrap; }
+.webrow small { font-size: 13.5px; color: var(--dim); }
+.webrow svg { position: absolute; right: 22px; top: 50%; width: 22px; height: 22px; margin-top: -11px; color: var(--dim); transition: transform 200ms var(--ease), color 160ms ease; }
+.webrow:hover svg { transform: translate(2px, -2px); color: var(--accent); }
 .sums { margin: clamp(28px, 4vw, 44px) auto 0; max-width: 920px; text-align: left; }
 .sums summary { width: fit-content; margin-inline: auto; cursor: pointer; font-size: 14px; color: var(--dim); list-style: none; padding: 6px 4px; }
 .sums summary::-webkit-details-marker { display: none; }
@@ -268,6 +284,7 @@ footer a:hover { color: var(--chalk); }
     </a>
     <nav aria-label="Page">
       <a class="version" data-release-link href="https://github.com/Akash2002/football-elite/releases/latest" title="Release notes">v<span data-version>2.11.0</span></a>
+      <a href="app/">Web version</a>
       <a class="mini" href="#download">Download</a>
     </nav>
   </div>
@@ -282,12 +299,18 @@ footer a:hover { color: var(--chalk); }
     <div class="wrap">
       <svg class="mark" viewBox="196 226 632 572" role="img" aria-label="Football Elite logo"><g transform="translate(512 512) skewX(-12) translate(-512 -512)"><path class="f" d="M262 232h500v132H394v82h272v132H394v214H262z"/><rect class="e" x="430" y="660" width="332" height="132"/></g></svg>
       <h1><span>Football</span> <span>Elite</span></h1>
-      <p class="sub">A desktop app for fantasy football analysis. <b>Expected points</b>, <b>fixture ratings</b> and <b>match data</b> for the Premier League.</p>
+      <p class="sub">Fantasy football analysis for your desktop and your browser. <b>Expected points</b>, <b>fixture ratings</b> and <b>match data</b> for the Premier League.</p>
       <div class="get">
-        <a class="button" id="primary" href="#download">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-          <span id="primary-label">Download</span>
-        </a>
+        <div class="pair">
+          <a class="button" id="primary" href="#download">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+            <span id="primary-label">Download</span>
+          </a>
+          <a class="button ghost" id="web" href="app/">
+            <span>Open in your browser</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+          </a>
+        </div>
         <p class="meta" id="primary-meta">Version <span data-version>2.11.0</span> · macOS and Windows · free</p>
       </div>
     </div>
@@ -341,7 +364,12 @@ footer a:hover { color: var(--chalk); }
           <a class="alt" data-slot="alt" href="https://github.com/Akash2002/football-elite/releases/download/v2.11.0/Football-Elite-2.11.0-windows-x64-portable.exe">Portable, no install · .exe · 108 MB</a>
         </div>
       </div>
-      <details class="sums" data-reveal style="--i:4">
+      <a class="webrow" href="app/" data-reveal style="--i:4">
+        <span><b>No install</b> Use the web version in your browser</span>
+        <small>Same app on data copied every half hour. Draft and automatic updates are in the desktop app.</small>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      </a>
+      <details class="sums" data-reveal style="--i:5">
         <summary>Verify a download (SHA-256)</summary>
         <ul>
           <li data-key="mac-arm64"><span data-file>Football-Elite-2.11.0-mac-arm64.dmg</span><button class="sha" type="button" title="Copy">4a108d633299c050a0048a46671e6051a7ff5451d33482ca1df8b4d44ff2f8de</button></li>
@@ -419,7 +447,15 @@ footer a:hover { color: var(--chalk); }
       other.href = files[alt].href;
       other.textContent = describe(alt);
     }
-    if (!mine) return;
+    if (!mine) {
+      // No Mac or Windows PC (a phone, say): the browser version is the way in.
+      $("#primary").href = "app/";
+      $("#primary-label").textContent = "Open the web version";
+      $("#primary svg").style.display = "none";
+      $("#web").hidden = true;
+      $("#primary-meta").textContent = "Runs in your browser · desktop apps for macOS and Windows below";
+      return;
+    }
     const key = slots[mine][0];
     $("#primary").href = files[key].href;
     $("#primary-label").textContent = "Download for " + (mine === "mac" ? "macOS" : "Windows");

@@ -1,0 +1,81 @@
+name: Publish site
+
+# Publishes the download page, the web version of the app (under /app) and the copy of the
+# public data it reads (under /data). A web page cannot call the data sources itself, so
+# scripts/mirror-data.mjs copies them here on a schedule.
+#
+# The web version is built from the same source commit as the latest released installers.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_run:
+    workflows: ["Build installers"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Find the released source commit
+        id: app
+        run: |
+          commit=$(curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).commit")
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Reuse the web build for this commit
+        id: web
+        uses: actions/cache@v6
+        with:
+          path: web-dist
+          key: web-v1-${{ steps.app.outputs.commit }}
+      - name: Check out the app's source
+        if: steps.web.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: Akash2002/fpl-elite
+          ref: ${{ steps.app.outputs.commit }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          path: source
+      - name: Build the web version
+        if: steps.web.outputs.cache-hit != 'true'
+        working-directory: source
+        env:
+          VITE_DATA_ROOT: ../data
+        run: |
+          npm ci --ignore-scripts
+          npx vite build --outDir ../web-dist --emptyOutDir
+      - name: Copy the public data
+        run: node scripts/mirror-data.mjs _site/data "https://akash2002.github.io/football-elite"
+      - name: Assemble the site
+        run: |
+          cp index.html _site/
+          cp -R assets _site/assets
+          cp -R web-dist _site/app
+          touch _site/.nojekyll
+          du -sh _site _site/app _site/data
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5
