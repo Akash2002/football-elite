@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Football Elite — download for Mac and Windows</title>
+<meta name="description" content="Football Elite is a desktop app for fantasy football analysis: expected points, fixture ratings and match data for the Premier League and La Liga. Download for macOS and Windows.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:title" content="Football Elite">
+<meta property="og:description" content="Expected points, fixture ratings and match data for the Premier League and La Liga. Desktop app for Mac and Windows.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://akash2002.github.io/football-elite/">
+<meta property="og:image" content="https://akash2002.github.io/football-elite/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Martian+Mono:wght@100..800&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --ground: #0a0a0a;
+  --raised: #111111;
+  --field: #050505;
+  --rule: #1f1f1f;
+  --rule-strong: #333333;
+  --dim: #9b9b9b;
+  --quiet: #6f6f6f;
+  --chalk: #f2f2f2;
+  --accent: #ff6b2b;
+  --accent-hover: #ff8850;
+  --accent-ink: #0a0a0a;
+  --accent-wash: rgb(255 107 43 / 0.16);
+  --accent-soft: rgb(255 107 43 / 0.08);
+  --accent-edge: rgb(255 107 43 / 0.55);
+  --good: #3ecf8e;
+  --line: rgb(255 255 255 / 0.065);
+  --display: Archivo, "Helvetica Neue", Arial, sans-serif;
+  --num: "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --gutter: clamp(16px, 4vw, 40px);
+  --page: 1200px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--chalk);
+  font-family: var(--display);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+a { color: inherit; }
+img { display: block; max-width: 100%; }
+h1, h2, h3, p, ol, dl, dd, figure { margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.wrap { width: min(100% - 2 * var(--gutter), var(--page)); margin-inline: auto; }
+.num { font-family: var(--num); font-feature-settings: "zero" 0; letter-spacing: -0.02em; }
+
+/* Top bar */
+.bar { border-bottom: 1px solid var(--rule); }
+.bar .wrap { display: flex; align-items: center; gap: 16px; height: 56px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; text-decoration: none; }
+.brand img { width: 26px; height: 26px; }
+.bar nav { margin-left: auto; display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--dim); }
+.bar nav a { text-decoration: none; padding: 6px 0; }
+.bar nav a:hover { color: var(--chalk); }
+.bar nav a.chip { padding: 3px 7px; }
+.chip { font-family: var(--num); font-size: 11px; color: var(--dim); border: 1px solid var(--rule-strong); border-radius: 6px; padding: 3px 7px; letter-spacing: -0.02em; }
+
+/* Hero */
+.hero { position: relative; padding-top: clamp(40px, 7vw, 84px); }
+.pitch { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.pitch svg { position: absolute; left: 50%; top: 0; width: 1600px; height: 100%; transform: translateX(-50%); }
+.pitch * { fill: none; stroke: var(--line); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
+.pitch .spot { fill: var(--line); stroke: none; }
+.hero .wrap { position: relative; }
+.lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px 56px; align-items: end; }
+h1 {
+  font-size: clamp(46px, 9.2vw, 118px);
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+h1 span { color: var(--accent); }
+.sub { margin-top: 22px; max-width: 46ch; font-size: clamp(16px, 1.6vw, 19px); line-height: 1.45; color: var(--dim); text-wrap: pretty; }
+.sub b { color: var(--chalk); font-weight: 500; }
+.get { display: grid; gap: 12px; justify-items: start; padding-bottom: 6px; min-width: min(100%, 320px); }
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 52px; padding: 0 22px;
+  background: var(--accent); color: var(--accent-ink);
+  border: 1px solid var(--accent); border-radius: 8px;
+  font-weight: 700; font-size: 16px; text-decoration: none; white-space: nowrap;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+.button:hover { background: var(--accent-hover); }
+.button:active { transform: translateY(1px); }
+.button svg { width: 18px; height: 18px; flex: none; }
+.get .button { width: 100%; }
+.meta { font-family: var(--num); font-size: 11.5px; color: var(--dim); letter-spacing: -0.02em; }
+.meta a { text-underline-offset: 3px; text-decoration-color: var(--rule-strong); }
+.meta a:hover { color: var(--chalk); text-decoration-color: var(--accent); }
+
+/* Screens */
+.screens { margin-top: clamp(36px, 5vw, 64px); }
+.tabs { display: flex; align-items: center; gap: 4px 22px; flex-wrap: wrap; border-bottom: 1px solid var(--rule); }
+.tabs [role=tablist] { display: flex; gap: 22px; }
+.tabs button { background: none; border: 0; padding: 10px 0 11px; margin-bottom: -1px; font-size: 15px; font-weight: 550; color: var(--dim); border-bottom: 2px solid transparent; cursor: pointer; }
+.tabs button:hover { color: var(--chalk); }
+.tabs button[aria-selected=true] { color: var(--chalk); border-bottom-color: var(--accent); }
+.tabs p { margin-left: auto; padding: 8px 0; font-size: 14px; color: var(--dim); text-align: right; }
+.window { margin-top: 16px; border: 1px solid var(--rule-strong); border-radius: 12px; overflow: hidden; background: var(--field); }
+.window .title { display: flex; align-items: center; height: 30px; padding: 0 12px; border-bottom: 1px solid var(--rule); background: #0d0d0d; }
+.window .title i { width: 10px; height: 10px; border-radius: 50%; background: #2a2a2a; margin-right: 7px; }
+.window .title span { margin: 0 auto; transform: translateX(-26px); font-size: 12px; color: var(--quiet); }
+.window .stage { position: relative; aspect-ratio: 1440 / 900; }
+.window img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transition: opacity 180ms ease; }
+.window img.on { opacity: 1; }
+
+/* Installers */
+section { padding-top: clamp(56px, 8vw, 104px); }
+.head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--rule-strong); }
+h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 750; font-stretch: 110%; letter-spacing: -0.02em; line-height: 1.1; }
+.head .meta { font-size: 12.5px; }
+.head .meta b { color: var(--chalk); font-weight: 500; }
+.head .note { font-size: 14.5px; color: var(--dim); }
+.installers { width: 100%; border-collapse: collapse; }
+.installers th { text-align: left; font-size: 12px; font-weight: 500; color: var(--quiet); padding: 12px 16px 8px 0; white-space: nowrap; }
+.installers td { padding: 14px 16px 14px 0; border-top: 1px solid var(--rule); vertical-align: middle; }
+.installers tr:first-child td { border-top-color: var(--rule-strong); }
+.installers th:last-child, .installers td:last-child { padding-right: 0; text-align: right; width: 1%; }
+.installers td:first-child { padding-left: 14px; box-shadow: inset 2px 0 0 transparent; }
+.installers th:first-child { padding-left: 14px; }
+.os { font-size: 18px; font-weight: 650; white-space: nowrap; }
+.os small { display: inline-block; margin-left: 8px; font-family: var(--num); font-size: 10.5px; font-weight: 500; color: var(--dim); border: 1px solid var(--rule-strong); border-radius: 5px; padding: 2px 6px; letter-spacing: 0; vertical-align: 2px; }
+.for { color: var(--dim); font-size: 14.5px; }
+.file { font-family: var(--num); font-size: 12px; color: var(--dim); letter-spacing: -0.03em; white-space: nowrap; }
+.size { font-family: var(--num); font-size: 13px; white-space: nowrap; }
+.sha { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0; font-family: var(--num); font-size: 12px; color: var(--dim); letter-spacing: -0.03em; cursor: pointer; white-space: nowrap; }
+.sha:hover { color: var(--chalk); }
+.sha svg { width: 13px; height: 13px; opacity: 0.7; }
+.sha.done { color: var(--good); }
+.dl {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px;
+  border: 1px solid var(--rule-strong); border-radius: 7px; background: var(--raised);
+  font-weight: 650; font-size: 14px; text-decoration: none; white-space: nowrap;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.dl:hover { border-color: var(--accent-edge); background: var(--accent-soft); }
+.dl svg { width: 15px; height: 15px; }
+tr.yours td { background: var(--accent-soft); }
+tr.yours td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+tr.yours .dl { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+tr.yours .dl:hover { background: var(--accent-hover); }
+.yours-tag { display: none; margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+tr.yours .yours-tag { display: block; }
+.foot-note { margin-top: 14px; font-size: 13.5px; color: var(--quiet); max-width: 80ch; }
+.foot-note a { color: var(--dim); text-underline-offset: 3px; }
+.foot-note a:hover { color: var(--chalk); }
+
+/* First launch */
+.steps { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--rule); }
+.steps > div { padding: 22px 28px 26px 0; }
+.steps > div + div { padding-left: 28px; padding-right: 0; border-left: 1px solid var(--rule); }
+h3 { font-size: 18px; font-weight: 650; }
+.steps p { margin-top: 6px; color: var(--dim); font-size: 14.5px; max-width: 52ch; }
+.steps ol { margin-top: 14px; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 26px 1fr; font-size: 15px; line-height: 1.45; }
+.steps li::before { content: counter(step); font-family: var(--num); font-size: 12px; color: var(--accent); padding-top: 3px; }
+.steps kbd, .steps b { font: inherit; font-weight: 600; color: var(--chalk); }
+.steps li { color: #cfcfcf; }
+
+/* Footer */
+footer { margin-top: clamp(56px, 8vw, 96px); border-top: 1px solid var(--rule); padding: 26px 0 40px; color: var(--quiet); font-size: 13.5px; }
+footer .wrap { display: flex; gap: 12px 40px; flex-wrap: wrap; justify-content: space-between; }
+footer p { max-width: 74ch; }
+footer a { color: var(--dim); text-underline-offset: 3px; }
+footer a:hover { color: var(--chalk); }
+
+@media (max-width: 900px) {
+  .pitch .spot { display: none; }
+  .lead { grid-template-columns: 1fr; align-items: start; }
+  .get { width: 100%; max-width: 420px; }
+  .tabs p { margin-left: 0; text-align: left; flex-basis: 100%; padding-top: 0; }
+  .installers thead { display: none; }
+  .installers, .installers tbody { display: block; }
+  .installers tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 16px 0 16px 14px; border-top: 1px solid var(--rule); position: relative; }
+  .installers tr:first-child { border-top-color: var(--rule-strong); }
+  .installers td { display: block; padding: 0 !important; border: 0; background: none !important; box-shadow: none !important; width: auto !important; text-align: left !important; }
+  .installers td.c-os { grid-column: 1; }
+  .installers td.c-dl { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .installers td.c-for { grid-column: 1; }
+  .installers td.c-file { display: none; }
+  .installers td.c-size, .installers td.c-sha { grid-column: 1 / -1; }
+  .installers td.c-size { margin-top: 6px; }
+  tr.yours { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+  .steps { grid-template-columns: 1fr; }
+  .steps > div { padding-right: 0; }
+  .steps > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
+}
+@media (max-width: 520px) {
+  .bar nav a.hide-s { display: none; }
+  .window .title { height: 22px; }
+  .window .title i { width: 7px; height: 7px; margin-right: 5px; }
+  .window .title span { display: none; }
+  .window { border-radius: 8px; }
+  .tabs [role=tablist] { gap: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/icon.svg" alt="" width="26" height="26">Football Elite</a>
+    <nav aria-label="Page">
+      <a href="#installers">Installers</a>
+      <a class="hide-s" href="#first-launch">First launch</a>
+      <a class="chip" data-release-link href="https://github.com/Akash2002/football-elite/releases/latest" title="Release notes">v<span data-version>2.11.0</span></a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="pitch" aria-hidden="true">
+      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMin slice">
+        <line x1="0" y1="430" x2="1600" y2="430"/>
+        <circle cx="800" cy="430" r="250"/>
+        <circle class="spot" cx="800" cy="430" r="4"/>
+        <path d="M0 110 H150 V750 H0"/>
+        <path d="M1600 110 H1450 V750 H1600"/>
+        <path d="M0 250 H56 V610 H0"/>
+        <path d="M1600 250 H1544 V610 H1600"/>
+      </svg>
+    </div>
+    <div class="wrap">
+      <div class="lead">
+        <div>
+          <h1>Football <span>Elite</span></h1>
+          <p class="sub">A desktop app for fantasy football analysis. <b>Expected points</b>, <b>fixture ratings</b> and <b>match data</b> for the Premier League and La Liga.</p>
+        </div>
+        <div class="get">
+          <a class="button" id="primary" href="#installers">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+            <span id="primary-label">See installers</span>
+          </a>
+          <p class="meta" id="primary-meta">Version <span data-version>2.11.0</span> · macOS and Windows · free</p>
+        </div>
+      </div>
+
+      <div class="screens">
+        <div class="tabs">
+          <div role="tablist" aria-label="Screens from the app">
+            <button role="tab" id="t-player" aria-controls="stage" aria-selected="true" data-shot="player" data-caption="One page per player: season totals, shot map, points by gameweek and the next five fixtures projected.">Player</button>
+            <button role="tab" id="t-players" aria-controls="stage" aria-selected="false" tabindex="-1" data-shot="players" data-caption="Every player ranked by expected points, with percentiles and the fixtures ahead.">Players</button>
+            <button role="tab" id="t-fixtures" aria-controls="stage" aria-selected="false" tabindex="-1" data-shot="fixtures" data-caption="Each fixture rated out of 10, with expected goals for and against and clean-sheet chance.">Fixtures</button>
+            <button role="tab" id="t-teams" aria-controls="stage" aria-selected="false" tabindex="-1" data-shot="teams" data-caption="All twenty clubs in one table, from attack and defence to strength of schedule.">Teams</button>
+          </div>
+          <p id="caption">One page per player: season totals, shot map, points by gameweek and the next five fixtures projected.</p>
+        </div>
+        <figure class="window">
+          <div class="title" aria-hidden="true"><i></i><i></i><i></i><span>Football Elite</span></div>
+          <div class="stage" id="stage" role="tabpanel" aria-labelledby="t-player">
+            <img class="on" data-shot="player" src="assets/player.webp" width="2880" height="1800" alt="A player page in Football Elite showing season totals, a shot map, points by gameweek and upcoming fixtures.">
+            <img data-shot="players" data-src="assets/players.webp" width="2880" height="1800" alt="The Players table, ranked by expected points with fixture ratings for the next five gameweeks.">
+            <img data-shot="fixtures" data-src="assets/fixtures.webp" width="2880" height="1800" alt="The Fixtures matrix: every club's next fixtures rated out of 10 with expected goals and clean-sheet chance.">
+            <img data-shot="teams" data-src="assets/teams.webp" width="2880" height="1800" alt="The Teams table comparing all twenty clubs.">
+          </div>
+        </figure>
+      </div>
+    </div>
+  </div>
+
+  <section id="installers">
+    <div class="wrap">
+      <div class="head">
+        <h2>Installers</h2>
+        <p class="meta">Version <b data-version>2.11.0</b> · released <b data-date>9 December 2026</b></p>
+      </div>
+      <table class="installers">
+        <thead>
+          <tr><th>Platform</th><th>For</th><th>File</th><th>Size</th><th>SHA-256</th><th><span class="sr">Download</span></th></tr>
+        </thead>
+        <tbody>
+          <tr data-key="mac-arm64">
+            <td class="c-os"><span class="os">macOS <small>ARM64</small></span><span class="yours-tag">Your computer</span></td>
+            <td class="c-for"><span class="for">Apple Silicon Macs (M1 and later) · macOS 12+</span></td>
+            <td class="c-file"><span class="file" data-file>Football-Elite-2.11.0-mac-arm64.dmg</span></td>
+            <td class="c-size"><span class="size" data-size>120 MB</span></td>
+            <td class="c-sha"><button class="sha" type="button" data-sha="4a108d633299c050a0048a46671e6051a7ff5451d33482ca1df8b4d44ff2f8de" title="Copy the full SHA-256 checksum"><span>4a108d63…8de</span></button></td>
+            <td class="c-dl"><a class="dl" data-href href="https://github.com/Akash2002/football-elite/releases/download/v2.11.0/Football-Elite-2.11.0-mac-arm64.dmg">Download <span class="num">.dmg</span></a></td>
+          </tr>
+          <tr data-key="mac-x64">
+            <td class="c-os"><span class="os">macOS <small>X64</small></span><span class="yours-tag">Your computer</span></td>
+            <td class="c-for"><span class="for">Intel Macs · macOS 12+</span></td>
+            <td class="c-file"><span class="file" data-file>Football-Elite-2.11.0-mac-x64.dmg</span></td>
+            <td class="c-size"><span class="size" data-size>124 MB</span></td>
+            <td class="c-sha"><button class="sha" type="button" data-sha="bdce101d7999653b04be0be9967a8e6ab10dc32f60b52c427693f827e3861b5c" title="Copy the full SHA-256 checksum"><span>bdce101d…b5c</span></button></td>
+            <td class="c-dl"><a class="dl" data-href href="https://github.com/Akash2002/football-elite/releases/download/v2.11.0/Football-Elite-2.11.0-mac-x64.dmg">Download <span class="num">.dmg</span></a></td>
+          </tr>
+          <tr data-key="windows-x64-setup">
+            <td class="c-os"><span class="os">Windows <small>X64</small></span><span class="yours-tag">Your computer</span></td>
+            <td class="c-for"><span class="for">Installer with Start menu and desktop shortcuts · Windows 10+</span></td>
+            <td class="c-file"><span class="file" data-file>Football-Elite-2.11.0-windows-x64-setup.exe</span></td>
+            <td class="c-size"><span class="size" data-size>108 MB</span></td>
+            <td class="c-sha"><button class="sha" type="button" data-sha="fd9a189ed9cb65a34aacc7904df282dddfd5faa6c31b5ffbd5a6d893b652b0b9" title="Copy the full SHA-256 checksum"><span>fd9a189e…0b9</span></button></td>
+            <td class="c-dl"><a class="dl" data-href href="https://github.com/Akash2002/football-elite/releases/download/v2.11.0/Football-Elite-2.11.0-windows-x64-setup.exe">Download <span class="num">.exe</span></a></td>
+          </tr>
+          <tr data-key="windows-x64-portable">
+            <td class="c-os"><span class="os">Windows <small>PORTABLE</small></span></td>
+            <td class="c-for"><span class="for">Runs without installing · Windows 10+</span></td>
+            <td class="c-file"><span class="file" data-file>Football-Elite-2.11.0-windows-x64-portable.exe</span></td>
+            <td class="c-size"><span class="size" data-size>108 MB</span></td>
+            <td class="c-sha"><button class="sha" type="button" data-sha="aaaa2304487a31c8f647505ddf4efa8d4c5eb0bb7b64bb5a2b00505a03157e49" title="Copy the full SHA-256 checksum"><span>aaaa2304…e49</span></button></td>
+            <td class="c-dl"><a class="dl" data-href href="https://github.com/Akash2002/football-elite/releases/download/v2.11.0/Football-Elite-2.11.0-windows-x64-portable.exe">Download <span class="num">.exe</span></a></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="foot-note">Click a checksum to copy it. Older versions and release notes are on <a data-release-link href="https://github.com/Akash2002/football-elite/releases">GitHub Releases</a>.</p>
+    </div>
+  </section>
+
+  <section id="first-launch">
+    <div class="wrap">
+      <div class="head">
+        <h2>First launch</h2>
+        <p class="note">The app is not code-signed yet, so each system asks once before opening it.</p>
+      </div>
+      <div class="steps">
+        <div>
+          <h3>macOS</h3>
+          <ol>
+            <li><span>Open the <b>.dmg</b> and drag <b>Football Elite</b> into Applications.</span></li>
+            <li><span>Open it once. macOS says it could not verify the app; choose <b>Done</b>.</span></li>
+            <li><span>Go to <b>System Settings → Privacy &amp; Security</b>, scroll to Security and choose <b>Open Anyway</b>.</span></li>
+            <li><span>Confirm with <b>Open Anyway</b>. From then on it opens normally.</span></li>
+          </ol>
+        </div>
+        <div>
+          <h3>Windows</h3>
+          <ol>
+            <li><span>Run the <b>setup .exe</b>.</span></li>
+            <li><span>If “Windows protected your PC” appears, choose <b>More info</b>.</span></li>
+            <li><span>Choose <b>Run anyway</b> and follow the installer.</span></li>
+            <li><span>Open <b>Football Elite</b> from the Start menu or the desktop shortcut.</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Football Elite is an independent project. It is not affiliated with or endorsed by the Premier League, LaLiga or their fantasy games. The app reads public football data when it runs; expected points and fixture ratings are model estimates.</p>
+    <p><a data-release-link href="https://github.com/Akash2002/football-elite/releases">Releases</a></p>
+  </div>
+</footer>
+
+<style>.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }</style>
+<script>
+(() => {
+  const repo = "Akash2002/football-elite";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const rows = Object.fromEntries($$("tr[data-key]").map((r) => [r.dataset.key, r]));
+
+  /* Screens: tabs with arrow keys; images load when first shown. */
+  const tabs = $$("[role=tab]");
+  const show = (tab, focus) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", on);
+      t.tabIndex = on ? 0 : -1;
+    }
+    for (const img of $$("#stage img")) {
+      const on = img.dataset.shot === tab.dataset.shot;
+      if (on && !img.getAttribute("src")) img.src = img.dataset.src;
+      img.classList.toggle("on", on);
+    }
+    $("#stage").setAttribute("aria-labelledby", tab.id);
+    $("#caption").textContent = tab.dataset.caption;
+    if (focus) tab.focus();
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => show(tab));
+    tab.addEventListener("keydown", (e) => {
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      show(tabs[(i + step + tabs.length) % tabs.length], true);
+    });
+  });
+  const warm = () => $$("#stage img[data-src]").forEach((img) => { if (!img.getAttribute("src")) img.src = img.dataset.src; });
+  if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 4000 }); else setTimeout(warm, 2500);
+
+  /* Checksums copy in full. */
+  const shortSha = (sha) => sha.slice(0, 8) + "…" + sha.slice(-3);
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest(".sha");
+    if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.sha); } catch { return; }
+    const label = b.firstElementChild;
+    label.textContent = "Copied";
+    b.classList.add("done");
+    setTimeout(() => { label.textContent = shortSha(b.dataset.sha); b.classList.remove("done"); }, 1400);
+  });
+
+  /* Point the main button at the visitor's system. */
+  const names = { "mac-arm64": "macOS", "mac-x64": "macOS", "windows-x64-setup": "Windows" };
+  let chosen = null;
+  const choose = (key, note) => {
+    const row = rows[key];
+    if (!row) return;
+    chosen = { key, note };
+    for (const r of Object.values(rows)) r.classList.toggle("yours", r === row);
+    const link = $("[data-href]", row);
+    $("#primary").href = link.href;
+    $("#primary-label").textContent = "Download for " + names[key];
+    const meta = $("#primary-meta");
+    meta.textContent = "";
+    const version = $("[data-version]").textContent;
+    meta.append(`${version} · ${note} · ${$("[data-size]", row).textContent}`);
+    if (key.startsWith("mac")) {
+      const other = key === "mac-arm64" ? "mac-x64" : "mac-arm64";
+      const a = document.createElement("a");
+      a.href = "#installers";
+      a.textContent = other === "mac-x64" ? "Intel Mac?" : "Apple Silicon?";
+      a.addEventListener("click", () => choose(other, other === "mac-x64" ? "Intel" : "Apple Silicon"));
+      meta.append(" · ", a);
+    }
+  };
+  const ua = navigator.userAgent;
+  const touch = navigator.maxTouchPoints > 1;
+  const platform = navigator.userAgentData?.platform || navigator.platform || "";
+  if (/Win/i.test(platform) || /Windows NT/.test(ua)) choose("windows-x64-setup", "64-bit installer");
+  else if ((/Mac/i.test(platform) || /Macintosh/.test(ua)) && !touch) {
+    choose("mac-arm64", "Apple Silicon");
+    navigator.userAgentData?.getHighEntropyValues?.(["architecture"]).then((v) => {
+      if (v.architecture === "x86") choose("mac-x64", "Intel");
+    }).catch(() => {});
+  }
+
+  /* Pick up the newest release, so the page stays right when a version ships. */
+  const megabytes = (bytes) => Math.round(bytes / 1e6) + " MB";
+  fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then((release) => {
+      const version = String(release.tag_name || "").replace(/^v/, "");
+      if (!version) return;
+      let found = 0;
+      for (const [key, row] of Object.entries(rows)) {
+        const ext = key.startsWith("mac") ? "dmg" : "exe";
+        const asset = (release.assets || []).find((a) => a.name.endsWith(`-${key}.${ext}`));
+        if (!asset) continue;
+        found += 1;
+        $("[data-href]", row).href = asset.browser_download_url;
+        $("[data-file]", row).textContent = asset.name;
+        $("[data-size]", row).textContent = megabytes(asset.size);
+        const sha = /^sha256:([0-9a-f]{64})$/.exec(asset.digest || "")?.[1];
+        const button = $(".sha", row);
+        if (sha) { button.dataset.sha = sha; button.firstElementChild.textContent = shortSha(sha); }
+        else if (version !== $("[data-version]").textContent) button.hidden = true;
+      }
+      if (!found) return;
+      $$("[data-version]").forEach((n) => (n.textContent = version));
+      const date = new Date(release.published_at);
+      if (!isNaN(date)) $$("[data-date]").forEach((n) => (n.textContent = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })));
+      if (chosen) choose(chosen.key, chosen.note);
+    })
+    .catch(() => {});
+})();
+</script>
+</body>
+</html>
