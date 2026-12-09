@@ -35,12 +35,12 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then echo "ref=${GITHUB_REF_NAME#build-}" >> "$GITHUB_OUTPUT"
           else echo "ref=${{ inputs.ref }}" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           repository: Akash2002/fpl-elite
           ref: ${{ steps.ref.outputs.ref }}
           ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -53,7 +53,7 @@ jobs:
       - run: npm run build
       - name: Package (Apple Silicon and Intel)
         run: npx electron-builder --mac dmg --arm64 --x64 -c.mac.identity=- --publish never
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mac
           path: release/*.dmg
@@ -70,12 +70,12 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then echo "ref=${GITHUB_REF_NAME#build-}" >> "$GITHUB_OUTPUT"
           else echo "ref=${{ inputs.ref }}" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           repository: Akash2002/fpl-elite
           ref: ${{ steps.ref.outputs.ref }}
           ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -83,7 +83,7 @@ jobs:
       - run: npm run build
       - name: Package (installer and portable)
         run: npx electron-builder --win nsis portable --x64 --publish never
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows
           path: release/*.exe
@@ -95,7 +95,7 @@ jobs:
     needs: [mac, windows]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: files
           merge-multiple: true
