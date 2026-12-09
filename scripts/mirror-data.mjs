@@ -78,6 +78,63 @@ if (failed.length > bootstrap.elements.length * 0.05) throw new Error(`Too many 
 await save("fpl/histories.json", pack);
 for (const [id, player] of Object.entries(pack.players)) await save(`fpl/element-summary/${id}.json`, { history: player.history });
 
+// ESPN: scoreboards (bookmaker prices for the coming fixtures, and each played match's id) and
+// the lineups of played matches. Played days never change, so they are fetched once and then
+// carried over, trimmed to the fields the app reads.
+const ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1";
+const espnNotes = [];
+try {
+  const kept = (previousSite && (await get(`${previousSite}/data/espn/played.json`, { tries: 1 }).catch(() => null))) || {};
+  const playedDays = { boards: kept.boards ?? {}, lineups: kept.lineups ?? {} };
+  const day = (f) => f.kickoff_time?.slice(0, 10).replaceAll("-", "");
+  const days = [...new Set(fixtures.map(day).filter(Boolean))].sort();
+  const now = Date.now();
+  const done = days.filter((d) => fixtures.filter((f) => day(f) === d).every((f) => f.finished));
+  const open = days.filter((d) => !done.includes(d) && fixtures.some((f) => day(f) === d && Date.parse(f.kickoff_time) < now + 15 * 86400_000));
+  const trimBoard = (board) => ({
+    events: (board.events ?? []).map((e) => ({
+      id: e.id,
+      competitions: (e.competitions ?? []).slice(0, 1).map((c) => ({
+        status: { type: { completed: c.status?.type?.completed, state: c.status?.type?.state } },
+        competitors: (c.competitors ?? []).map((side) => ({ homeAway: side.homeAway, team: { displayName: side.team?.displayName } })),
+      })),
+    })),
+  });
+  const person = (p) => (p?.athlete?.displayName ? { athlete: { displayName: p.athlete.displayName } } : undefined);
+  const trimSummary = (summary) => ({
+    rosters: (summary.rosters ?? []).map((r) => ({
+      homeAway: r.homeAway,
+      formation: r.formation,
+      roster: (r.roster ?? []).map((p) => ({ starter: p.starter, subbedIn: p.subbedIn, athlete: person(p)?.athlete, position: { abbreviation: p.position?.abbreviation }, subbedInFor: person(p.subbedInFor) })),
+    })),
+  });
+  await pool(done.filter((d) => !playedDays.boards[d]), 4, async (d) => {
+    try {
+      const board = trimBoard(await get(`${ESPN}/scoreboard?dates=${d}`, { tries: 2 }));
+      // Kept for good only once every match that day is marked complete.
+      if (board.events.length && board.events.every((e) => e.competitions[0]?.status.type.completed)) playedDays.boards[d] = board;
+      else await save(`espn/scoreboard/${d}.json`, board);
+    } catch (error) { espnNotes.push(error.message); }
+  });
+  await pool(open, 4, async (d) => {
+    try { await save(`espn/scoreboard/${d}.json`, await get(`${ESPN}/scoreboard?dates=${d}`, { tries: 2 })); }
+    catch (error) { espnNotes.push(error.message); }
+  });
+  const matches = Object.values(playedDays.boards).flatMap((board) => board.events.map((e) => e.id)).filter((id) => /^\d+$/.test(id));
+  await pool(matches.filter((id) => !playedDays.lineups[id]), 4, async (id) => {
+    try {
+      const summary = trimSummary(await get(`${ESPN}/summary?event=${id}`, { tries: 2 }));
+      if (summary.rosters.length) playedDays.lineups[id] = summary;
+    } catch (error) { espnNotes.push(error.message); }
+  });
+  for (const [d, board] of Object.entries(playedDays.boards)) await save(`espn/scoreboard/${d}.json`, board);
+  for (const [id, summary] of Object.entries(playedDays.lineups)) await save(`espn/summary/${id}.json`, summary);
+  await save("espn/played.json", playedDays);
+  console.log(`ESPN: ${Object.keys(playedDays.boards).length} played days, ${Object.keys(playedDays.lineups).length} lineups, ${open.length} open days`);
+} catch (error) {
+  espnNotes.push(`ESPN copy failed: ${error.message}`);
+}
+
 // News and injury tables are extras: the app says so when one is missing.
 const extras = {
   "scout-news.json": () => get("https://api.premierleague.com/content/premierleague/EN?contentTypes=TEXT&offset=0&limit=60&tagNames=label%3AFantasy%20Premier%20League&onlyRestrictedContent=false", { tries: 2 }),
@@ -98,4 +155,4 @@ for (const [file, read] of Object.entries(extras)) {
 
 await save("meta.json", { updatedAt: new Date().toISOString(), players: bootstrap.elements.length, gameweeks: played.length });
 console.log(`Copied ${bootstrap.elements.length} players (${fetched} histories fetched, ${failed.length} failed), ${played.length} gameweeks in ${Math.round((Date.now() - started) / 1000)}s`);
-for (const note of [...failed.slice(0, 10), ...missing]) console.log(`  ! ${note}`);
+for (const note of [...failed.slice(0, 10), ...espnNotes.slice(0, 10), ...missing]) console.log(`  ! ${note}`);
