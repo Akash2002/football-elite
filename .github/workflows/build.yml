@@ -40,6 +40,7 @@ jobs:
           repository: Akash2002/fpl-elite
           ref: ${{ steps.ref.outputs.ref }}
           ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -48,15 +49,20 @@ jobs:
         shell: bash
         run: |
           echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
-          echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm run build
-      - name: Package (Apple Silicon and Intel)
-        run: npx electron-builder --mac dmg --arm64 --x64 -c.mac.identity=- --publish never
+      - name: Package (Apple Silicon and Intel; the zips are what the app updates itself from)
+        run: npx electron-builder --mac dmg zip --arm64 --x64 -c.mac.identity=- --publish never
+      - name: Collect the installers and the recent changes
+        run: |
+          mkdir out
+          mv release/*.dmg release/*-mac-*.zip out/
+          git log -40 --format='%H%x09%cI%x09%s' > out/history.tsv
       - uses: actions/upload-artifact@v7
         with:
           name: mac
-          path: release/*.dmg
+          path: out/*
           if-no-files-found: error
           retention-days: 3
 
@@ -99,25 +105,54 @@ jobs:
         with:
           path: files
           merge-multiple: true
+      - name: Describe the build (latest.json is what the app's update check reads)
+        working-directory: files
+        env:
+          VERSION: ${{ needs.mac.outputs.version }}
+          COMMIT: ${{ needs.mac.outputs.commit }}
+        run: |
+          rm -f ./*.__uninstaller.exe
+          curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json" -o previous.json || echo '{}' > previous.json
+          node - <<'JS'
+          const fs = require("fs"), crypto = require("crypto");
+          const files = fs.readdirSync(".").filter((n) => /\.(dmg|zip|exe)$/.test(n)).sort().map((name) => ({
+            name, size: fs.statSync(name).size, sha256: crypto.createHash("sha256").update(fs.readFileSync(name)).digest("hex"),
+          }));
+          const history = fs.readFileSync("history.tsv", "utf8").trim().split("\n").map((line) => {
+            const [commit, date, ...subject] = line.split("\t");
+            return { commit, date, subject: subject.join(" ") };
+          });
+          const builtAt = new Date();
+          fs.writeFileSync("latest.json", JSON.stringify({ version: process.env.VERSION, commit: process.env.COMMIT, builtAt: builtAt.toISOString(), files, history }, null, 2) + "\n");
+          fs.writeFileSync("SHA256SUMS.txt", files.map((f) => `${f.sha256}  ${f.name}`).join("\n") + "\n");
+          // Release notes: what changed since the build this one replaces.
+          let previous = null;
+          try { previous = JSON.parse(fs.readFileSync("previous.json", "utf8")).commit ?? null; } catch {}
+          const at = history.findIndex((h) => h.commit === previous);
+          const changes = (at > 0 ? history.slice(0, at) : history.slice(0, 1)).map((h) => `- ${h.subject}`);
+          const when = builtAt.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+          fs.writeFileSync("notes.md", [
+            `Built ${when} UTC from source commit \`${process.env.COMMIT.slice(0, 7)}\`.`, "",
+            "## Changes", ...changes, "",
+            "The builds are not code-signed, so macOS and Windows ask once before opening the app. Steps are on the [download page](https://akash2002.github.io/football-elite/#first-launch). The app updates itself from Settings. Checksums are in `SHA256SUMS.txt`.", "",
+          ].join("\n"));
+          JS
+          rm history.tsv previous.json
+          cat latest.json notes.md
       - name: Create or update the release for this version
         working-directory: files
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.mac.outputs.version }}
-          COMMIT: ${{ needs.mac.outputs.commit }}
         run: |
-          rm -f ./*.__uninstaller.exe
-          sha256sum *.dmg *.exe > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-          notes="Installers for macOS and Windows, built $(date -u '+%-d %B %Y, %H:%M UTC') from source commit \`$COMMIT\`.
-
-          The builds are not code-signed, so macOS and Windows ask once before opening the app. Steps are on the [download page](https://akash2002.github.io/football-elite/#first-launch). Checksums are in \`SHA256SUMS.txt\`."
           tag="v$VERSION"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$tag" ./*.dmg ./*.exe SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$tag" --notes "$notes" --latest --repo "$GITHUB_REPOSITORY"
+            gh release upload "$tag" ./*.dmg ./*.zip ./*.exe SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+            # Last, so the app never reads a description of files that are not there yet.
+            gh release upload "$tag" latest.json --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --notes-file notes.md --latest --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$tag" ./*.dmg ./*.exe SHA256SUMS.txt --title "Football Elite $VERSION" --notes "$notes" --latest --target main --repo "$GITHUB_REPOSITORY"
+            gh release create "$tag" ./*.dmg ./*.zip ./*.exe SHA256SUMS.txt latest.json --title "Football Elite $VERSION" --notes-file notes.md --latest --target main --repo "$GITHUB_REPOSITORY"
           fi
 
   cleanup:
