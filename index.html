@@ -320,7 +320,7 @@ footer a:hover { color: var(--chalk); }
     <svg class="circle" viewBox="0 0 1000 1000" aria-hidden="true"><circle cx="500" cy="500" r="499" pathLength="1"/></svg>
     <div class="wrap">
       <h2 data-reveal>Download</h2>
-      <p class="meta" data-reveal style="--i:1">Version <b data-version>2.11.0</b> · released <b data-date>9 December 2026</b> · free</p>
+      <p class="meta" data-reveal style="--i:1">Version <b data-version>2.11.0</b> · built <b data-date>9 December 2026</b> · free</p>
       <div class="big">
         <div class="plat" data-os="mac" data-reveal="pop" style="--i:2">
           <a class="bigbtn" data-slot="main" href="https://github.com/Akash2002/football-elite/releases/download/v2.11.0/Football-Elite-2.11.0-mac-arm64.dmg">
@@ -462,7 +462,9 @@ footer a:hover { color: var(--chalk); }
       }
       if (!found) return;
       $$("[data-version]").forEach((n) => (n.textContent = version));
-      const date = new Date(release.published_at);
+      // A version's installers are replaced when it is rebuilt, so the newest file gives the date.
+      const built = (release.assets || []).map((a) => Date.parse(a.updated_at)).filter(Boolean);
+      const date = new Date(built.length ? Math.max(...built) : release.published_at);
       if (!isNaN(date)) $$("[data-date]").forEach((n) => (n.textContent = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })));
       render();
     })

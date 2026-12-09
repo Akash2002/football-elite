@@ -1,0 +1,131 @@
+name: Build installers
+
+# The app's source lives in the private repo Akash2002/fpl-elite. Each push to its main branch
+# pushes a tag named build-<commit> here; this workflow builds that commit on macOS and Windows
+# and publishes the installers as the release for the app's version (package.json "version").
+# The download page reads the latest release, so it updates on its own.
+
+on:
+  push:
+    tags: ["build-*"]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit of the app source to build
+        default: main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-installers
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: macOS installers
+    runs-on: macos-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - name: Work out which commit to build
+        id: ref
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then echo "ref=${GITHUB_REF_NAME#build-}" >> "$GITHUB_OUTPUT"
+          else echo "ref=${{ inputs.ref }}" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v5
+        with:
+          repository: Akash2002/fpl-elite
+          ref: ${{ steps.ref.outputs.ref }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - id: version
+        shell: bash
+        run: |
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run build
+      - name: Package (Apple Silicon and Intel)
+        run: npx electron-builder --mac dmg --arm64 --x64 -c.mac.identity=- --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: release/*.dmg
+          if-no-files-found: error
+          retention-days: 3
+
+  windows:
+    name: Windows installers
+    runs-on: windows-latest
+    steps:
+      - name: Work out which commit to build
+        id: ref
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then echo "ref=${GITHUB_REF_NAME#build-}" >> "$GITHUB_OUTPUT"
+          else echo "ref=${{ inputs.ref }}" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v5
+        with:
+          repository: Akash2002/fpl-elite
+          ref: ${{ steps.ref.outputs.ref }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Package (installer and portable)
+        run: npx electron-builder --win nsis portable --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    name: Publish release
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Create or update the release for this version
+        working-directory: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.mac.outputs.version }}
+          COMMIT: ${{ needs.mac.outputs.commit }}
+        run: |
+          rm -f ./*.__uninstaller.exe
+          sha256sum *.dmg *.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          notes="Installers for macOS and Windows, built $(date -u '+%-d %B %Y, %H:%M UTC') from source commit \`$COMMIT\`.
+
+          The builds are not code-signed, so macOS and Windows ask once before opening the app. Steps are on the [download page](https://akash2002.github.io/football-elite/#first-launch). Checksums are in \`SHA256SUMS.txt\`."
+          tag="v$VERSION"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$tag" ./*.dmg ./*.exe SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --notes "$notes" --latest --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" ./*.dmg ./*.exe SHA256SUMS.txt --title "Football Elite $VERSION" --notes "$notes" --latest --target main --repo "$GITHUB_REPOSITORY"
+          fi
+
+  cleanup:
+    name: Remove the trigger tag
+    if: always() && github.event_name == 'push'
+    needs: [release]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$GITHUB_REF_NAME" || true
