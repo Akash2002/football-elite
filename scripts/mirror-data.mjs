@@ -59,8 +59,8 @@ const pack = { fullAt: dayOld ? new Date().toISOString() : previous.fullAt, play
 const failed = [];
 let fetched = 0;
 await pool(bootstrap.elements, 8, async (element) => {
-  const kept = !dayOld && previous.players?.[element.id];
-  if (kept && kept.line === line(element)) {
+  const kept = previous?.players?.[element.id];
+  if (!dayOld && kept && !kept.needsRefresh && kept.line === line(element)) {
     pack.players[element.id] = kept;
     return;
   }
@@ -69,8 +69,8 @@ await pool(bootstrap.elements, 8, async (element) => {
     pack.players[element.id] = { line: line(element), history: summary.history };
     fetched++;
   } catch (error) {
-    // An older copy is better than none.
-    if (kept) pack.players[element.id] = kept;
+    // Keep serving the last good history and retry it on the next run.
+    if (kept) pack.players[element.id] = { ...kept, needsRefresh: true };
     failed.push(`${element.id}: ${error.message}`);
   }
 });
